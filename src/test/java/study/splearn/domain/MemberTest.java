@@ -1,28 +1,41 @@
 package study.splearn.domain;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MemberTest {
-    @Test
-    void createMember() {
-        var member = new Member("abc@splearn.app", "abc", "secret");
+    Member member;
+    PasswordEncoder passwordEncoder;
 
-        assertThat(member.getStatus()).isEqualTo(MemberStatus.PENDING);
+    @BeforeEach
+    void setUp() {
+        this.passwordEncoder = new PasswordEncoder() {
+            @Override
+            public String encode(String password) {
+                return password.toUpperCase();
+            }
+
+            @Override
+            public boolean matches(String password, String passwordHash) {
+
+                String temp = encode(password);
+                return temp.equals(passwordHash);
+            }
+        };
+
+        member = Member.create("abc@splearn.app", "abc", "secret", passwordEncoder);
     }
 
     @Test
-    void constructorNullCheck() {
-        assertThatThrownBy(() -> new Member(null, "abc", "secret"))
-                .isInstanceOf(NullPointerException.class);
+    void createMember() {
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.PENDING);
     }
 
    @Test
    void activate() {
-       var member = new Member("abc@splearn.app", "abc", "secret");
-
        member.activate();
 
        assertThat(member.getStatus()).isEqualTo(MemberStatus.ACTIVE);
@@ -30,15 +43,13 @@ class MemberTest {
 
    @Test
    void activateFail() {
-       var member = new Member("abc@splearn.app", "abc", "secret");
-
        member.activate();
+
        assertThatThrownBy(member::activate).isInstanceOf(IllegalStateException.class);
    }
 
    @Test
    void deactivate() {
-       var member = new Member("abc@splearn.app", "abc", "secret");
        member.activate();
 
        member.deactivate();
@@ -47,14 +58,34 @@ class MemberTest {
    }
     @Test
     void deactivateFail() {
-        var member = new Member("abc@splearn.app", "abc", "secret");
-
         assertThatThrownBy(member::deactivate).isInstanceOf(IllegalStateException.class);
 
         member.activate();
         member.deactivate();
 
         assertThatThrownBy(member::deactivate).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void verifyPassword() {
+        assertThat(member.verifyPassword("secret", passwordEncoder)).isTrue();
+        //assertThat(member.verifyPassword("hello", passwordEncoder)).isTrue();
+    }
+
+    @Test
+    void changeNickname() {
+        assertThat(member.getNickname()).isEqualTo("abc");
+
+        member.changeNickname("abd");
+
+        assertThat(member.getNickname()).isEqualTo("abd");
+    }
+
+    @Test
+    void changePassword() {
+        member.changePassword("verySecret", passwordEncoder);
+
+        assertThat(member.verifyPassword("verySecret", passwordEncoder)).isTrue();
     }
 
 }
