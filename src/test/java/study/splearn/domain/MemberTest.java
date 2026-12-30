@@ -26,7 +26,7 @@ class MemberTest {
             }
         };
 
-        member = Member.create("abc@splearn.app", "abc", "secret", passwordEncoder);
+        member = Member.create(new MemberCreateRequest("abc@splearn.app", "abc", "secret"), passwordEncoder);
     }
 
     @Test
@@ -87,5 +87,27 @@ class MemberTest {
 
         assertThat(member.verifyPassword("verySecret", passwordEncoder)).isTrue();
     }
+    
+    @Test
+    void isActive() {
+       assertThat(member.isActive()).isFalse();
 
+       member.activate();
+
+        assertThat(member.isActive()).isTrue();
+
+        member.deactivate();
+
+        assertThat(member.isActive()).isFalse();
+    }
+
+    @Test
+    void invalidEmail() {
+        assertThatThrownBy(()->
+            Member.create(new MemberCreateRequest("invalid email", "abc", "secret"), passwordEncoder)
+        ).isInstanceOf(IllegalArgumentException.class);
+
+        Member.create(new MemberCreateRequest("abc@splearn.app", "abc", "secret"), passwordEncoder);
+
+    }
 }
